@@ -69,3 +69,7 @@ cd android && ./build.sh
 ## Kaynaklar
 
 Üçüncü taraf dosyalar ve lisansları [KAYNAKLAR.md](KAYNAKLAR.md) içinde. Parça adları gerçek ürünleri anlatmak için kullanıldı; bu proje o markalarla bağlantılı değildir.
+
+## Hazırlayanlar
+
+[Lrnoxium](https://github.com/Lrnoxium), [Claude](https://claude.com) ile birlikte.
