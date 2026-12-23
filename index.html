@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Ridgeline FPV simülatörü</title>
+<meta name="description" content="Telefon ve bilgisayar için gerçekçi FPV drone simülatörü. Garajda frame, motor, pervane, stack, pil ve kamera seçilip drone kurulur; ağırlık, itki, akım ve uçuş hissi parçalardan hesaplanır. Dağ vadisi, harabe, taş viyadük ve yarış pistinde dokunmatik çubuk, USB kumanda ya da klavyeyle uçulur. Betaflight rate ve PID ayarları, rüzgâr. Liftoff, Velocidrone, FPV Freerider benzeri.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1b2417">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--paper:#f3f1ea;--ink:#171915;--mut:#5b5d55;--line:#d6d2c5;--acc:#e8430d;--hi:#fff;--f:"Saira Semi Condensed","Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#1b2417;overscroll-behavior:none}
+body{font:500 17px/1.4 var(--f);color:var(--ink);-webkit-user-select:none;user-select:none;position:fixed;inset:0}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+#stage{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;touch-action:none;transform-origin:0 0}
+#stage.rot{transform:rotate(90deg) translateY(-100%)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;background:#1b2417}
+#osd{position:absolute;left:0;top:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="gl"></canvas><canvas id="osd"></canvas>
+<style>
+.stk{position:absolute;left:0;top:0;border-radius:50%;border:1.5px solid rgba(255,255,255,.34);background:radial-gradient(circle,rgba(0,0,0,.02) 45%,rgba(0,0,0,.20));pointer-events:none;opacity:.55;transition:opacity .2s}
+.stk::before,.stk::after{content:"";position:absolute;background:rgba(255,255,255,.22)}.stk::before{left:50%;top:12%;bottom:12%;width:1px}.stk::after{top:50%;left:12%;right:12%;height:1px}
+.stk.on{opacity:.95}.stk b{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.86);box-shadow:0 2px 10px rgba(0,0,0,.4),inset 0 -3px 6px rgba(0,0,0,.18);z-index:1}
+.tb{position:absolute;top:10px;right:calc(12px + var(--sr,0px));display:flex;gap:8px}
+.tb button,#bturt{height:44px;min-width:44px;border:0;border-radius:12px;background:rgba(12,14,11,.52);color:#fff;display:grid;place-items:center;padding:0 10px}
+.tb svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#bturt{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);background:var(--acc);font-weight:700;font-size:18px;padding:0 22px;height:52px}#bturt.off{display:none}
+#gm{position:absolute;left:0;top:0;display:none;pointer-events:none;color:#fff;font-weight:600;font-size:16px;line-height:1;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000}#ga{position:absolute;left:-15px;top:-34px;width:30px;height:30px}#gt{position:absolute;left:0;top:-54px;transform:translateX(-50%);white-space:nowrap}
+#toast{position:absolute;left:50%;top:20%;transform:translateX(-50%);max-width:78%;padding:9px 18px;border-radius:12px;background:rgba(12,14,11,.72);color:#fff;font-size:18px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}#toast.on{opacity:1}
+body:not(.fly) .stk,body.pad .stk{display:none}body.pad .tb{opacity:0;transition:opacity .3s}body.pad.peek .tb{opacity:1}
+</style>
+<div class="stk" id="sl"><b></b></div><div class="stk" id="sr"><b></b></div>
+<div id="hud" hidden>
+<div class="tb"><button type="button" id="bres" aria-label="Yeniden başlat"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.6h4.6"/></svg></button><button type="button" id="bview" aria-label="Kamera değiştir"><svg viewBox="0 0 24 24"><path d="M3 8.5A1.5 1.5 0 0 1 4.500 7H7l1.700-2.500h6.600L17 7h2.500A1.500 1.500 0 0 1 21 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500z"/><circle cx="12" cy="12.800" r="3.600"/></svg></button><button type="button" id="bpause" aria-label="Duraklat"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button></div>
+<button type="button" id="bturt" class="off">Ters çevir</button>
+</div>
+<div id="gm"><i id="ga"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 21 4 9.500h5V3h6v6.500h5z" fill="#35e06b" stroke="#0b1a0f" stroke-width="1.800" stroke-linejoin="round"/></svg></i><span id="gt"></span></div>
+<div id="toast" role="status"></div>
+<style>
+.sheet{position:absolute;background:var(--paper);color:var(--ink);overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain}
+#menu{left:0;top:0;bottom:0;width:calc(min(460px,47%) + var(--sl,0px));padding:clamp(14px,4vh,34px) 22px 18px calc(26px + var(--sl,0px));display:flex;flex-direction:column;gap:clamp(9px,2.2vh,18px)}
+h1{margin:0;white-space:nowrap;font-size:clamp(32px,8.500vh,52px);line-height:1.02;font-weight:700}
+#menu p{margin:0;color:var(--mut)}#menu #mtxt{margin-top:6px}#menu h2,.sheet h3{margin:0 0 6px;font-size:16px;font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{border:1.5px solid var(--line);background:none;border-radius:10px;min-height:44px;padding:0 13px;font-weight:500}.seg button[aria-checked=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.go{display:flex;gap:10px;margin-top:auto;padding-top:6px;position:sticky;bottom:-18px;background:var(--paper);padding-bottom:6px}
+.go button,.b1,.b2{min-height:56px;border-radius:14px;border:0;font-weight:700;font-size:21px;padding:0 24px}.go #ogar,.go #oset{padding:0 18px}#go,.b1{background:var(--acc);color:#fff;flex:1}#oset,#ogar,.b2{background:#e2dfd3;color:var(--ink);font-size:18px;font-weight:600}
+@media (max-aspect-ratio:1/1){#menu{right:0;top:auto;width:auto;max-height:66%;padding:20px 18px 14px;border-radius:22px 22px 0 0}h1{font-size:38px}.go{bottom:-14px}}
+@media (max-height:440px){#menu{gap:7px;padding-top:10px;padding-bottom:10px}h1{font-size:30px}#menu h2{margin-bottom:4px}.seg button{min-height:40px;padding:0 11px}.go{bottom:-10px;padding-bottom:0}.go button{min-height:48px}#padn:not(.on){display:none}.mh{display:flex;align-items:baseline;gap:10px}.mh h1{flex:none;font-size:26px;white-space:nowrap}#menu #mdrone{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fm{display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:baseline}#menu #mtxt{grid-area:1/2;margin:0;font-size:15px}#fm #mmode{grid-column:1/-1}}
+/* keyboard open on a phone held sideways: room for the field being typed in */
+@media (max-height:270px){#gtabs,#gside,#tabs{display:none!important}}
+</style>
+<main id="menu" class="sheet" hidden>
+<div class="mh"><h1>Ridgeline FPV</h1><p id="mdrone"></p></div>
+<section><h2>Kalkış noktası</h2><div id="mspot"></div></section>
+<section><h2>Hava</h2><div id="msky"></div></section>
+<section id="fm"><h2>Uçuş modu</h2><div id="mmode"></div><p id="mtxt"></p></section>
+<p id="padn"></p>
+<div class="go"><button type="button" id="go">Uç</button><button type="button" id="ogar">Garaj</button><button type="button" id="oset">Ayarlar</button></div>
+</main>
+<style>
+#pause{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,88%);max-height:94%;border-radius:20px;padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:10px}#pause h2,#pause .b1,#pause #home{grid-column:1/-1}#pause h2{margin:0 0 4px;font-size:26px;line-height:1.1}#pause button{min-height:52px;font-size:18px;width:100%;margin:0;padding:0 10px;line-height:1.15}
+#sheet{right:0;top:0;bottom:0;width:calc(min(560px,100% - var(--sr,0px)) + var(--sr,0px));padding-right:var(--sr,0px);display:flex;flex-direction:column;overflow:hidden;box-shadow:-20px 0 60px rgba(0,0,0,.35)}
+#sheet header{display:flex;align-items:center;gap:8px;padding:10px 12px 0 18px}#sheet header h2{margin:0;font-size:24px;flex:1}#xs{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;padding:0}
+#tabs{display:flex;gap:4px;overflow-x:auto;padding:6px 14px 8px;border-bottom:1.5px solid var(--line);touch-action:pan-x;flex:none}#tabs button{flex:none;border:0;background:none;min-height:42px;padding:0 13px;border-radius:10px;font-weight:600;color:var(--mut)}#tabs button[aria-selected=true]{background:var(--ink);color:var(--paper)}
+#body{flex:1;overflow-y:auto;padding:14px 18px 26px;display:grid;gap:16px;align-content:start;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.r{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}.r>span{font-weight:600}.r>.seg,.r>input[type=range]{grid-column:1/-1}.r i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--acc);font-weight:700}.r small{display:block;font-weight:400;font-size:15px;color:var(--mut)}.t{min-height:44px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:none;margin:0;touch-action:pan-y}input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:var(--ink);border:0}input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--ink);border:0}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:54px;height:32px;border-radius:16px;background:#c6c2b5;margin:0;position:relative;transition:background .15s}input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}input[type=checkbox]:checked{background:var(--acc)}input[type=checkbox]:checked::after{transform:translateX(22px)}
+.grid{display:grid;gap:8px;align-items:center}.g3{grid-template-columns:52px repeat(3,1fr)}.g4{grid-template-columns:52px repeat(4,1fr)}.grid b{font-weight:600;font-size:16px}input[type=number]{font:600 18px var(--f);width:100%;height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--hi);color:var(--ink);text-align:center;padding:0 4px;-webkit-user-select:text;user-select:text}
+.n.big{font-size:21px;font-weight:600;color:var(--ink)}#rc{width:100%;height:auto;background:var(--hi);border-radius:12px}.n{margin:0;color:var(--mut);font-size:16px}.b2{justify-self:start;min-height:48px;margin-top:10px}.ax{position:relative;height:26px;background:var(--hi);border-radius:8px;margin-top:6px}.ax u{position:absolute;top:3px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--acc)}.ax em{position:absolute;left:8px;top:3px;font-style:normal;font-size:13px;color:var(--mut)}
+.info h3{margin:16px 0 6px;font-size:19px}.info h3:first-child{margin-top:0}.info p{margin:0 0 6px}.info table{width:100%;border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}.info td,.info th{text-align:left;padding:7px 6px 7px 0;border-bottom:1.5px solid var(--line);font-weight:500}.info th{font-weight:600;color:var(--mut)}
+@media (max-aspect-ratio:1/1){#sheet{width:auto;left:0;top:14%;border-radius:22px 22px 0 0}}
+#load,#err{position:absolute;inset:0;background:#1b2417;color:#f3f1ea;display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(26px,7%) max(34px,9%);transition:opacity .5s;z-index:5}#load.gone{opacity:0;pointer-events:none}
+#load h1,#err h1{font-size:clamp(44px,13vmin,92px)}#load p,#err p{margin:10px 0 18px;max-width:34em;color:#cfd3c3}.tr{height:6px;border-radius:3px;background:rgba(243,241,234,.18);overflow:hidden}#bar{height:100%;background:#ff6a2b;transform:scaleX(0);transform-origin:0 0;transition:transform .25s}#err button{align-self:flex-start;background:#f3f1ea}
+</style>
+<style>
+#garage{position:absolute;inset:0;color:var(--ink)}
+#gview{position:absolute;left:0;top:0;bottom:0;right:calc(var(--gw) + var(--sr,0px));touch-action:none;cursor:grab}
+#garage{--gw:min(470px,53%)}
+#gpan{position:absolute;right:0;top:0;bottom:0;width:calc(var(--gw) + var(--sr,0px));padding-right:var(--sr,0px);background:var(--paper);display:flex;flex-direction:column;box-shadow:-20px 0 60px rgba(0,0,0,.30)}
+#gpan header{display:flex;align-items:center;gap:8px;padding:10px 14px 4px 8px}#gpan header h2{margin:0;flex:1;font-size:22px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gback{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;padding:0;flex:none}#gfly{min-height:44px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;font-size:19px;padding:0 26px;flex:none}
+#gtabs{display:flex;gap:4px;overflow-x:auto;padding:4px 12px 8px;border-bottom:1.5px solid var(--line);touch-action:pan-x;flex:none;scrollbar-width:none}#gtabs::-webkit-scrollbar{display:none}#gtabs button{flex:none;border:0;background:none;min-height:42px;padding:0 12px;border-radius:10px;font-weight:600;color:var(--mut)}#gtabs button[aria-selected=true]{background:var(--ink);color:var(--paper)}
+#glist{flex:1;overflow-y:auto;padding:8px 12px 20px;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative}
+#glist h3{margin:14px 6px 4px;font-size:16px;font-weight:600;color:var(--mut)}#glist h3:first-child{margin-top:4px}
+.gr{display:flex;width:100%;gap:10px;align-items:center;text-align:left;border:2px solid transparent;background:none;border-radius:12px;padding:7px 10px;min-height:56px}.gr span{flex:1;display:block}.gr b{display:block;font-weight:600;font-size:18px;line-height:1.2}.gr small{display:block;font-size:15px;line-height:1.25;color:var(--mut);font-weight:400}.gr em{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.gr[aria-pressed=true]{border-color:var(--ink);background:var(--hi)}.gr:disabled{opacity:1}.gr:disabled b,.gr:disabled em{color:#8f8c80}.gr:disabled small{color:#a13a12}
+.gs{display:flex;align-items:center}.gs .gr{flex:1}.gx{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;flex:none;color:var(--mut)}
+.gk{display:flex;gap:8px;margin:12px 6px 0;align-items:center}.gk input{flex:1;font:500 17px var(--f);height:48px;border:1.5px solid var(--line);border-radius:10px;background:var(--hi);color:var(--ink);padding:0 12px;-webkit-user-select:text;user-select:text}.gk .b2,#glist>.b2{min-height:48px;margin:0;font-size:17px;padding:0 18px}#glist>.b2{margin:10px 6px 0}#glist .n{margin:4px 6px}
+.sw{display:flex;flex-wrap:wrap;gap:8px;padding:4px 6px}.sw button{width:46px;height:46px;border-radius:50%;border:3px solid var(--paper);background:var(--c);box-shadow:0 0 0 1.5px var(--line);padding:0}.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.gt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.gt td{padding:8px 6px;border-bottom:1.5px solid var(--line)}.gt td+td{text-align:right;font-weight:600}
+#gside{position:absolute;left:calc(12px + var(--sl,0px));right:calc(var(--gw) + var(--sr,0px) + 12px);bottom:calc(10px + var(--sb,0px));display:grid;gap:8px;pointer-events:none}
+#gstat{display:grid;grid-template-columns:repeat(3,1fr);background:rgba(243,241,234,.94);border-radius:14px;padding:4px 6px}#gstat div{padding:5px 8px;display:grid;grid-template-columns:auto 1fr;column-gap:6px;align-items:baseline}#gstat small{grid-column:1/-1;font-size:14px;line-height:1.2;color:var(--mut);white-space:nowrap}#gstat b{font-size:21px;line-height:1.15;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}#gstat i{font-style:normal;font-size:14px;font-weight:600;margin-left:2px}#gstat u{text-decoration:none;font-size:14px;font-weight:600;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}#gstat u.up{color:#1d7a35}#gstat u.dn{color:#b3380c}
+#gwarn{display:grid;gap:4px}#gwarn p{margin:0;justify-self:start;background:rgba(18,20,16,.80);color:#f3f1ea;border-radius:10px;padding:6px 12px;font-size:15px;line-height:1.25}#gwarn .l2{background:#a3290a}#gwarn .l1{background:rgba(92,54,6,.92)}
+@media (max-aspect-ratio:1/1){#garage{--gw:0px}#gview{right:0;bottom:56%}#gpan{left:0;width:auto;top:44%;border-radius:22px 22px 0 0;padding-right:0;box-shadow:0 -20px 60px rgba(0,0,0,.30)}#gside{right:12px;bottom:calc(56% + 8px)}#gwarn p:nth-child(n+3){display:none}}
+@media (max-height:440px){#gpan header{padding-top:6px;padding-bottom:0}#gtabs{padding-bottom:5px}#gwarn p:nth-child(n+3){display:none}#gstat b{font-size:19px}#gstat div{padding:3px 7px}.gr{min-height:52px;padding:5px 10px}}
+</style>
+<section id="garage" hidden><div id="gview"></div><div id="gside"><div id="gwarn" role="status"></div><div id="gstat"></div></div><div id="gpan"><header><button type="button" id="gback" aria-label="Geri"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="gtitle"></h2><button type="button" id="gfly">Uç</button></header><div id="gtabs" role="tablist"></div><div id="glist"></div></div></section>
+<section id="pause" class="sheet" hidden><h2>Duraklatıldı</h2><button type="button" class="b1" id="cont">Devam et</button><button type="button" class="b2" id="again">Başa dön, yeni pil</button><button type="button" class="b2" id="barm">Motoru aç</button><button type="button" class="b2" id="pset">Ayarlar</button><button type="button" class="b2" id="pgar">Garaj</button><button type="button" class="b2" id="home">Ana menü</button></section>
+<section id="sheet" class="sheet" hidden><header><h2>Ayarlar</h2><button type="button" id="xs" aria-label="Kapat"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div id="tabs" role="tablist"></div><div id="body"></div></section>
+<div id="load"><h1>Ridgeline FPV</h1><p id="ltxt">Vadi yükleniyor</p><div class="tr"><div id="bar"></div></div></div>
+<div id="err" hidden><h1>Açılamadı</h1><p id="etxt"></p><button type="button" class="b2" id="retry">Yeniden dene</button></div>
+</div>
+<script>addEventListener("error",function(e){if(window.__vadi)return;var t=e.target,m=t&&t.src?"Dosya yüklenemedi: "+t.src.split("/").pop():e.message;if(!m)return;document.getElementById("load").hidden=true;document.getElementById("err").hidden=false;document.getElementById("etxt").textContent=m+". Tarayıcın eski olabilir, güncelleyip yeniden dene."},true)</script>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

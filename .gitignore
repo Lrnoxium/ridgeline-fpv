@@ -1,0 +1,12 @@
+# signing keys never go into the repository
+android/sign/
+*.p12
+*.jks
+*.keystore
+android/build/
+*.apk
+node_modules/
+__pycache__/
+*.so
+tools/out/
+tools/assets/
