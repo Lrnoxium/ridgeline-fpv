@@ -1,0 +1,6 @@
+# language bar: count the simulator itself, not the one-off asset scripts
+js/*.js linguist-generated=false linguist-vendored=false linguist-detectable=true
+tools/** linguist-detectable=false
+*.webp binary
+*.woff2 binary
+*.apk binary
