@@ -10,7 +10,7 @@ Telefon ve bilgisayar için gerçekçi FPV drone simülatörü. Garajda frame, m
 
 ## Kurulum
 
-**Android:** [Ridgeline-FPV-1.2.1.apk dosyasını indir](https://github.com/Lrnoxium/ridgeline-fpv/raw/main/apk/Ridgeline-FPV-1.2.1.apk) (15 MB) ve telefonda aç. Android 8 veya üstü gerekir. Telefon sorarsa bu kaynaktan yüklemeye izin ver. Uygulama internet izni istemez, her şey paketin içindedir.
+**Android:** [Ridgeline-FPV-1.2.1.apk dosyasını indir](https://github.com/Lrnoxium/ridgeline-fpv/releases/download/v1.2.1/Ridgeline-FPV-1.2.1.apk) (15 MB) ve telefonda aç. Bütün sürümler [Releases](https://github.com/Lrnoxium/ridgeline-fpv/releases) sayfasında. Android 8 veya üstü gerekir. Telefon sorarsa bu kaynaktan yüklemeye izin ver. Uygulama internet izni istemez, her şey paketin içindedir.
 
 <sub>SHA-256: <code>da7d29a977b83384d9e9a9c8bf39bee3756b7049f159670eef3476b678c84af2</code></sub>
 
