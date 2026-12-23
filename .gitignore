@@ -5,6 +5,7 @@ android/sign/
 *.keystore
 android/build/
 *.apk
+!apk/*.apk
 node_modules/
 __pycache__/
 *.so

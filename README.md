@@ -10,7 +10,9 @@ Telefon ve bilgisayar için gerçekçi FPV drone simülatörü. Garajda frame, m
 
 ## Kurulum
 
-**Android:** [Releases](../../releases) sayfasından `Ridgeline-FPV-1.2.1.apk` dosyasını indirip aç. Android 8 veya üstü gerekir. İnternet izni istemez, her şey paketin içindedir.
+**Android:** [Ridgeline-FPV-1.2.1.apk dosyasını indir](https://github.com/Lrnoxium/ridgeline-fpv/raw/main/apk/Ridgeline-FPV-1.2.1.apk) (15 MB) ve telefonda aç. Android 8 veya üstü gerekir. Telefon sorarsa bu kaynaktan yüklemeye izin ver. Uygulama internet izni istemez, her şey paketin içindedir.
+
+<sub>SHA-256: <code>da7d29a977b83384d9e9a9c8bf39bee3756b7049f159670eef3476b678c84af2</code></sub>
 
 **Tarayıcı:** Kurulum gerekmez, yalnızca dosyaları sunacak küçük bir sunucu yeter:
 
@@ -45,6 +47,7 @@ Uçuş modları: Kolay, Angle, Acro.
 |---|---|
 | `index.html`, `js/` | Simülatörün kendisi |
 | `a/` | Arazi, ağaç, doku ve gökyüzü dosyaları |
+| `apk/` | Hazır, imzalı Android paketi |
 | `android/` | Android uygulaması ve derleme betiği |
 | `tests/` | Grafiksiz uçuş denemesi (`node tests/parcalar.mjs`) |
 | `tools/` | `a/` içindeki dosyaları üreten betikler |
@@ -61,7 +64,7 @@ sudo apt install default-jdk-headless aapt apksigner zipalign dalvik-exchange \
 cd android && ./build.sh
 ```
 
-İmza anahtarı bu depoda yoktur. Anahtar bulunamazsa betik bir deneme anahtarı üretir; o APK, Releases'taki sürümün üstüne kurulamaz. Kendi anahtarın için `KEYSTORE`, `KEYPASS_FILE` ve `KEYALIAS` değişkenlerini kullan.
+İmza anahtarı bu depoda yoktur. Anahtar bulunamazsa betik bir deneme anahtarı üretir; o APK, buradaki hazır APK'nın üstüne kurulamaz. Kendi anahtarın için `KEYSTORE`, `KEYPASS_FILE` ve `KEYALIAS` değişkenlerini kullan.
 
 ## Kaynaklar
 
